@@ -49,9 +49,32 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .alert{margin-top:10px;background:#b91c1ccc;border-radius:14px;padding:9px 14px;font-size:14px;display:block}
 .upd{font-size:12px;opacity:.7;margin-top:10px;text-align:center}
 .saved button.rm{background:#ef444455}
-.saved{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
-.saved button{flex:0 0 auto;background:#ffffff22;border:0;border-radius:20px;color:#fff;padding:8px 14px;font-family:inherit;font-size:14px}
+.saved{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.saved button{flex:0 0 auto;background:#ffffff22;border:0;border-radius:20px;color:#fff;padding:8px 14px;font-family:inherit;font-size:14px;min-height:44px;min-width:44px}
 .saved button.on{background:#ffffff55}
+.bar button{min-height:44px;min-width:44px}
+.bar input{min-height:44px}
+.day .n{min-width:0}
+.rng{min-width:0}
+.grid div{min-width:0;overflow-wrap:anywhere}
+.grid b{overflow-wrap:anywhere}
+svg,img{max-width:100%}
+.muse-io button,.muse-io label{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;font-family:inherit;font-size:14px;cursor:pointer}
+@media (max-width:300px){
+ .wrap{padding:10px 10px 32px}
+ .temp{font-size:54px}
+ .ico{width:96px;height:96px}
+ .city{font-size:20px;overflow-wrap:anywhere}
+ .day{gap:6px;flex-wrap:wrap}
+ .day .n{width:auto;flex:1 1 60px}
+ .day .p{width:auto}
+ .day .t{width:auto}
+ .rng{flex:1 1 50px}
+ .grid{grid-template-columns:1fr 1fr}
+ .grid b{font-size:16px}
+ .glass{padding:10px}
+ .bar{gap:6px}
+}
 </style>
 <link rel="manifest" href="./manifest.json"></head>
 <body>
@@ -107,17 +130,20 @@ function fxSet(k,day){FX={k,day};P=[];const n=k=="rain"||k=="storm"?140:k=="snow
     else if(k.includes("cloud")){cx.fillStyle="#ffffff"+(day?"22":"11");const w=120+p.r*160;cx.beginPath();cx.ellipse(p.x,p.y*.5+40,w,w*.28,0,0,7);cx.fill();p.x+=.15+p.v*.3;if(p.x-w>cv.width)p.x=-w}}
   if(k=="storm"&&Math.random()<.008){cx.fillStyle="#ffffff55";cx.fillRect(0,0,cv.width,cv.height)}
   requestAnimationFrame(loop)})();
-let S;try{S=JSON.parse(localStorage.getItem("wthr1")||"null")}catch(e){}S=S||{cities:[{n:"الإسكندرية",lat:31.2,lon:29.92}],cur:0};
-const save=()=>localStorage.setItem("wthr1",JSON.stringify(S));
+const _defS=()=>({cities:[{n:"الإسكندرية",lat:31.2,lon:29.92}],cur:0});
+function _saneCity(c){if(!c||typeof c!=="object"||Array.isArray(c))return null;const lat=+c.lat,lon=+c.lon;if(!isFinite(lat)||!isFinite(lon)||lat<-90||lat>90||lon<-180||lon>180)return null;return{n:(typeof c.n==="string"&&c.n.trim())?c.n.slice(0,80):"مدينة",lat,lon}}
+function _saneS(x){if(!x||typeof x!=="object"||Array.isArray(x))return _defS();const cities=Array.isArray(x.cities)?x.cities.map(_saneCity).filter(Boolean):[];if(!cities.length)return _defS();let cur=Math.floor(+x.cur);if(!isFinite(cur)||cur<0||cur>=cities.length)cur=0;return{cities,cur}}
+let S;try{S=_saneS(JSON.parse(localStorage.getItem("wthr1")||"null"))}catch(e){S=_defS()}
+const save=()=>{try{localStorage.setItem("wthr1",JSON.stringify(S))}catch(e){}};
 function saved(){$("saved").innerHTML=S.cities.map((c,i)=>`<button class="${i==S.cur?"on":""}" data-i="${i}">${esc(c.n)}</button>`).join("")+(S.cities.length>1?'<button class="rm" data-rm="1">حذف دي ✕</button>':"");}
 $("saved").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.rm){S.cities.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);save();load();return}
   S.cur=+b.dataset.i;save();load()};
-async function load(){saved();const c=S.cities[S.cur];$("err").style.display="none";
+async function load(){saved();const c=S.cities[S.cur]||S.cities[0];if(!c)return;$("err").style.display="none";
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=surface_pressure,cloud_cover,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=uv_index_max,weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7`);
     if(!r.ok)throw 0;const d=await r.json();render(c,d);try{localStorage.setItem("wthr_c_"+c.lat+","+c.lon,JSON.stringify({t:Date.now(),d}))}catch(_){}lastT=Date.now();$("upd").textContent="آخر تحديث: "+AR(new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}
   catch(e){let ca=null;try{ca=JSON.parse(localStorage.getItem("wthr_c_"+c.lat+","+c.lon)||"null")}catch(_){}
-    if(ca&&ca.d){try{render(c,ca.d);$("upd").textContent="⚠️ مفيش نت، ده آخر طقس اتحفظ ("+AR(new Date(ca.t).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}))+")"}catch(_){$("main").style.display="none";$("err").style.display="block"}}
+    if(ca&&typeof ca==="object"&&ca.d&&typeof ca.d==="object"&&ca.d.current&&ca.d.daily&&ca.d.hourly){try{render(c,ca.d);$("upd").textContent="⚠️ مفيش نت، ده آخر طقس اتحفظ ("+AR(new Date(ca.t).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}))+")"}catch(_){$("main").style.display="none";$("err").style.display="block"}}
     else{$("main").style.display="none";$("err").style.display="block"}}}
 let lastT=0;$("rf").onclick=load;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastT>15*60e3)load()});
@@ -183,13 +209,13 @@ window.W={load,fx:fxSet,S};
 load();
 </script>
 <!-- muse-fix: localStorage export/import -->
-<div style="margin:12px;text-align:center">
+<div class="muse-io" style="margin:12px;text-align:center">
  <button onclick="museExportLS()">تصدير البيانات</button>
  <label style="cursor:pointer">استيراد <input type="file" accept=".json" style="display:none" onchange="museImportLS(this)"></label>
 </div>
 <script>
-function museExportLS(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);d[k]=localStorage.getItem(k);}var b=new Blob([JSON.stringify(d)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup.json';a.click();}
-function museImportLS(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);Object.keys(d).forEach(function(k){localStorage.setItem(k,d[k]);});location.reload();}catch(e){if(window.showNotice)showNotice('ملف غير صالح');}};r.readAsText(f);}
+function museExportLS(){var d={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)d[k]=localStorage.getItem(k);}}catch(e){}var b=new Blob([JSON.stringify(d)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup.json';a.click();}
+function museImportLS(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;Object.keys(d).forEach(function(k){if(typeof d[k]==='string'){try{localStorage.setItem(k,d[k]);}catch(_e){}}});location.reload();}catch(e){if(window.showNotice)showNotice('ملف غير صالح');}};r.readAsText(f);}
 </script>
 <!-- muse-fix: زر تثبيت التطبيق (beforeinstallprompt + تعليمات يدوية عربية) -->
 <button id="pwa-install-btn" hidden>تثبيت التطبيق</button>
