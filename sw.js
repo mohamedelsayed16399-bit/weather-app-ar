@@ -1,34 +1,35 @@
-// Service Worker — حزمة PWA محلية (مسودة، لم تُنشر ولم تُختبر في متصفح)
-// المشروع: weather-app-ar | الكاش مُصدَّر: weather-app-ar-pwa-v1-144e5047
-// الدمج: انسخ ملفات الحزمة إلى جذر المستودع بجوار index.html ثم سجّل sw.js (انظر install.js)
-const CACHE = 'weather-app-ar-pwa-v5-144e5047';
+// service worker — التحديثات توصل للمستخدم على طول، والأوفلاين لسه شغال
+const CACHE = 'weather-app-ar-pwa-v6-144e5047';
 const PREFIX = 'weather-app-ar-';
-function isOwnCache(k) { return k.startsWith(PREFIX) && k !== CACHE; }
 const CORE = ["./", "./index.html", "./offline.html", "./manifest.json", "./icon.svg", "./install.js"];
+function isOwnCache(k) { return k.startsWith(PREFIX) && k !== CACHE; }
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter(isOwnCache).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter(isOwnCache).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (req.mode === 'navigate') {
+  const isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  if (isDoc) {
     e.respondWith(
-      fetch(req).catch(() => caches.match('./offline.html').then((r) => r || caches.match('./index.html')))
+      fetch(req).then((r) => {
+        const cp = r.clone();
+        caches.open(CACHE).then((c) => c.put(req, cp).catch(() => {}));
+        return r;
+      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
     );
     return;
   }
   e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
+    caches.match(req).then((r) => r || fetch(req).then((res) => {
+      const cp = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, cp).catch(() => {}));
       return res;
-    }).catch(() => hit))
+    })).catch(() => caches.match('./index.html'))
   );
 });
