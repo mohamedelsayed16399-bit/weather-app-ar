@@ -1,7 +1,7 @@
 // service worker — التحديثات توصل للمستخدم على طول، والأوفلاين لسه شغال
-const CACHE = 'weather-app-ar-pwa-v7-144e5047';
+const CACHE = 'weather-app-ar-pwa-v7-a42bb2cc-d2';
 const PREFIX = 'weather-app-ar-';
-const CORE = ["./", "./index.html", "./offline.html", "./manifest.json", "./icon.svg", "./install.js"];
+const CORE = ["./", "./index.html", "./offline.html", "./manifest.webmanifest", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./icon.svg", "./install.js"];
 function isOwnCache(k) { return k.startsWith(PREFIX) && k !== CACHE; }
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

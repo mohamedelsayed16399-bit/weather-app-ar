@@ -77,15 +77,73 @@ svg,img{max-width:100%}
  .bar{gap:6px}
 }
 </style>
-<link rel="manifest" href="./manifest.json"><style>/* ui-fix 2026-12-12: تنسيق أزرار التثبيت والنسخ الاحتياطي (كانت شكلها خام من المتصفح) */
+<link rel="manifest" href="manifest.webmanifest"><style>/* ui-fix 2026-12-12: تنسيق أزرار التثبيت والنسخ الاحتياطي (كانت شكلها خام من المتصفح) */
 #pwa-install-btn{display:block;flex:0 0 auto;align-self:center;width:auto;max-width:320px;margin:18px auto 84px;padding:11px 20px;border:0;border-radius:999px;background:#111827;color:#fff;font-family:inherit;font-size:14px;font-weight:700;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
 #pwa-install-help{display:block;max-width:340px;margin:10px auto 84px;padding:12px 14px;border-radius:12px;background:#fff;color:#111827;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:14px;line-height:1.7}
 #pwa-install-btn[hidden],#pwa-install-help[hidden]{display:none!important}
 button[onclick^="museExportLS"],button[onclick^="museImportLS"]{min-height:44px;padding:10px 16px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#0f172a;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
 </style>
 
+<link rel="icon" type="image/png" href="icon-192.png">
 </head>
 <body>
+<!-- playhub-apk-banner:v2 -->
+<style id="playhub-apk-style">
+#playhub-apk-banner{position:relative;z-index:2147483000;display:flex;align-items:stretch;gap:4px;
+ flex:none;width:100%;box-sizing:border-box;margin:0;
+ background:linear-gradient(135deg,#0b7a43,#12a35c);color:#fff;font-family:system-ui,sans-serif;
+ padding:4px 6px;padding-top:calc(4px + env(safe-area-inset-top,0px));box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#playhub-apk-banner a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+ min-height:48px;padding:6px 10px;color:#fff;text-decoration:none;font-weight:800;font-size:16px;
+ line-height:1.25;text-align:center;border-radius:10px}
+#playhub-apk-banner a:active{background:rgba(255,255,255,.18)}
+#playhub-apk-banner button{flex:none;width:48px;min-height:48px;border:0;border-radius:10px;
+ background:rgba(255,255,255,.22);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+</style>
+<div id="playhub-apk-banner" dir="rtl" role="region" aria-label="تثبيت التطبيق">
+<a href="https://mohamedelsayed16399-bit.github.io/weather-app-ar/apk/weather-app-ar.apk" download>📲 ثبّت التطبيق على موبايلك (APK)</a>
+<button type="button" aria-label="إخفاء شريط التثبيت">×</button>
+</div>
+<script id="playhub-apk-script">(function(){
+var B=document.getElementById('playhub-apk-banner');if(!B)return;
+function installed(){try{
+ if(sessionStorage.getItem('playhubInstalled')==='1')return true;
+ var cap=window.Capacitor;
+ if(cap&&((cap.isNativePlatform&&cap.isNativePlatform())||cap.Plugins))return true;
+ if(location.protocol==='capacitor:'||location.protocol==='file:')return true;
+ if(document.referrer.indexOf('android-app://')===0){sessionStorage.setItem('playhubInstalled','1');return true;}
+ if(window.matchMedia&&matchMedia('(display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui)').matches)return true;
+ if(navigator.standalone)return true;
+}catch(e){}return false;}
+var shifted=[];
+function unshift(){shifted.forEach(function(el){try{el.style.translate=el.dataset.playhubPrevTranslate||'';delete el.dataset.playhubPrevTranslate;}catch(e){}});shifted=[];}
+function shiftFixed(){
+ var h=B.offsetHeight;if(!h)return;
+ var els=document.querySelectorAll('body *');
+ for(var i=0;i<els.length;i++){var el=els[i];
+  if(el===B||B.contains(el)||el.dataset.playhubPrevTranslate!==undefined)continue;
+  var cs;try{cs=getComputedStyle(el);}catch(e){continue;}
+  if(cs.position!=='fixed')continue;
+  var r=el.getBoundingClientRect();
+  if(r.width===0||r.height===0)continue;
+  if(r.width>=innerWidth*0.92&&r.height>=innerHeight*0.85)continue; /* كانفس/خلفية ملء الشاشة */
+  if(r.top<h&&r.bottom>0){el.dataset.playhubPrevTranslate=el.style.translate||'';
+   el.style.translate='0 '+h+'px';shifted.push(el);}
+ }
+}
+function dismiss(){try{sessionStorage.setItem('playhubApkDismissed','1');}catch(e){}
+ unshift();B.remove();var s=document.getElementById('playhub-apk-style');if(s)s.remove();}
+if(installed()||(function(){try{return sessionStorage.getItem('playhubApkDismissed')==='1';}catch(e){return false;}})()){B.remove();return;}
+B.querySelector('button').addEventListener('click',dismiss);
+try{var r0=B.getBoundingClientRect();
+ if(r0.top>0)B.style.marginTop=(-r0.top)+'px';
+ if(r0.left>0){B.style.marginLeft=(-r0.left)+'px';B.style.marginRight=(-(innerWidth-r0.right))+'px';B.style.width='auto';}
+}catch(e){}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',shiftFixed);else shiftFixed();
+setTimeout(shiftFixed,600);setTimeout(shiftFixed,1800);
+})();</script>
+<!-- /playhub-apk-banner:v2 -->
+
 <canvas id="fx"></canvas>
 <div class="wrap">
   <div class="bar"><input id="q" placeholder="ابحث عن مدينة..." autocomplete="off"><button id="loc" title="موقعي">⌖</button><button id="rf" title="تحديث">⟳</button></div>
@@ -147,7 +205,7 @@ function saved(){$("saved").innerHTML=S.cities.map((c,i)=>`<button class="${i==S
 $("saved").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.rm){S.cities.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);save();load();return}
   S.cur=+b.dataset.i;save();load()};
-async function load(){saved();const c=S.cities[S.cur]||S.cities[0];if(!c)return;$("err").style.display="none";
+async function load(){saved();const c=S.cities[S.cur]||S.cities[0];if(!c)return;$("err").style.display="none";try{const ca0=JSON.parse(localStorage.getItem("wthr_c_"+c.lat+","+c.lon)||"null");if(ca0&&ca0.d&&ca0.d.current&&ca0.d.daily&&ca0.d.hourly){render(c,ca0.d);$("upd").textContent="⏳ بنحدّث… آخر طقس محفوظ ("+AR(new Date(ca0.t).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}))+")"}}catch(_){}
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=surface_pressure,cloud_cover,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=uv_index_max,weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7`);
     if(!r.ok)throw 0;const d=await r.json();render(c,d);try{localStorage.setItem("wthr_c_"+c.lat+","+c.lon,JSON.stringify({t:Date.now(),d}))}catch(_){}lastT=Date.now();$("upd").textContent="آخر تحديث: "+AR(new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}
   catch(e){let ca=null;try{ca=JSON.parse(localStorage.getItem("wthr_c_"+c.lat+","+c.lon)||"null")}catch(_){}
@@ -237,12 +295,10 @@ function museImportLS(inp){var f=inp.files[0];if(!f)return;var r=new FileReader(
 </div>
 <script src="./install.js" defer></script>
 
-<!-- apk-install-btn:v1 -->
-<div id="apkInstallBtn" dir="rtl" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#0b7a43,#12a35c);color:#fff;border-radius:999px;padding:6px 8px 6px 16px;box-shadow:0 6px 24px rgba(0,0,0,.45);font-family:system-ui,sans-serif;max-width:94vw">
-<a href="https://mohamedelsayed16399-bit.github.io/weather-app-ar/apk/weather-app-ar.apk" download style="color:#fff;text-decoration:none;font-weight:800;font-size:16px;white-space:nowrap">📲 ثبّت التطبيق على موبايلك</a>
-<button aria-label="إخفاء" onclick="try{sessionStorage.setItem('apkBtnDismissed','1')}catch(e){};document.getElementById('apkInstallBtn').remove()" style="background:rgba(255,255,255,.25);border:0;color:#fff;width:30px;height:30px;border-radius:50%;font-size:17px;line-height:1;cursor:pointer;flex:none">×</button>
-</div>
-<script>(function(){try{var n=(window.Capacitor&&((Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||Capacitor.Plugins))||location.protocol==='capacitor:'||location.protocol==='file:'||document.referrer.indexOf('android-app://')===0;if(n||sessionStorage.getItem('apkBtnDismissed')){var e=document.getElementById('apkInstallBtn');if(e)e.remove();}}catch(e){}})();</script>
+<script id="playhub-sw-register">(function(){try{
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});}
+}catch(e){}})();</script>
 </body></html>
 
 
